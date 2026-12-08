@@ -74,6 +74,7 @@ import com.example.ui.theme.VoidNavy
 import com.example.ui.viewmodel.JarvisViewModel
 import com.example.ui.viewmodel.UiEvent
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 
@@ -113,6 +114,18 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun JarvisRootApp() {
+    val context = LocalContext.current
+    // A build without google-services.json has no default Firebase app.
+    // Check before touching Firebase.auth, otherwise the app crashes on launch.
+    val hasDefaultFirebaseApp = remember(context) {
+        FirebaseApp.getApps(context).any { it.name == FirebaseApp.DEFAULT_APP_NAME }
+    }
+
+    if (!hasDefaultFirebaseApp) {
+        AuthScreen(onAuthSuccess = {})
+        return
+    }
+
     val auth = Firebase.auth
     val currentUser by AuthManager.authStateFlow(auth).collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val user = currentUser
