@@ -31,6 +31,12 @@ import kotlinx.coroutines.withContext
 object AuthManager {
     private const val TAG = "Auth"
 
+    // Resolve this generated resource dynamically so builds without Firebase config still compile.
+    private fun webClientId(context: Context): String? {
+        val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+        return if (id != 0) context.getString(id).takeIf { it.isNotBlank() } else null
+    }
+
     fun authStateFlow(auth: FirebaseAuth = Firebase.auth): Flow<FirebaseUser?> = callbackFlow {
         val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             trySend(firebaseAuth.currentUser)
@@ -54,9 +60,8 @@ object AuthManager {
             onAuthSuccess()
             return
         }
-        val clientId = try {
-            context.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
+        val clientId = webClientId(context)
+        if (clientId == null) {
             onUnauthenticated()
             return
         }
@@ -93,10 +98,9 @@ object AuthManager {
         scope: CoroutineScope,
         onAuthCancelled: () -> Unit = {}
     ) {
-        val clientId = try {
-            context.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
+        val clientId = webClientId(context)
+        if (clientId == null) {
+            onAuthError("Google Sign-In is unavailable: add Firebase google-services.json to enable it")
             return
         }
         val activity = context as? Activity
